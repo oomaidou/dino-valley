@@ -1,0 +1,20 @@
+{
+  "name": "dino-valley",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "恐龙山谷 · DINO VALLEY — 3D 史前生存小游戏",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "DEV=1 node build.js",
+    "serve": "node server.js",
+    "test": "node tests/verify.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "playwright": "1.53.2"
+  }
+}

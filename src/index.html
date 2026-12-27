@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0b1510" />
+<title>DINO VALLEY · 恐龙山谷</title>
+<style>/*{{CSS}}*/</style>
+</head>
+<body data-screen="menu">
+<div id="app">
+  <canvas id="scene" aria-label="恐龙山谷 3D 游戏画面"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="damage" aria-hidden="true"></div>
+
+  <!-- ───────────── HUD ───────────── -->
+  <div id="hud" class="layer hidden" data-diet="carnivore">
+    <div class="hud-top">
+      <div class="hud-loc">
+        <span class="hud-kicker">DINO VALLEY <i>/</i> 失落山谷</span>
+        <div class="hud-location">
+          <span class="hud-mark" id="hud-mark">R</span>
+          <strong id="hud-species">霸王龙</strong>
+          <span class="hud-sep"></span>
+          <span id="hud-diet">肉食</span>
+          <span class="hud-sep"></span>
+          <span id="hud-day">第 1 / 3 天</span>
+          <span class="hud-sep"></span>
+          <span id="hud-clock">07:12</span>
+          <span id="hud-phase">清晨</span>
+        </div>
+        <div class="hud-family">
+          <span>幼崽</span>
+          <b id="family-count">2</b><span class="hud-family__of">/ 2</span>
+          <span id="family-pips" aria-hidden="true"><i class="family-pip"></i><i class="family-pip"></i></span>
+        </div>
+      </div>
+
+      <div class="objective">
+        <span class="objective-cap">SURVIVE</span>
+        <span class="objective-text">活过 <b>3</b> 天，守护幼崽</span>
+        <span class="day-pips" id="day-pips" aria-hidden="true"><i class="day-pip"></i><i class="day-pip"></i><i class="day-pip"></i></span>
+      </div>
+
+      <div class="hud-tools">
+        <button id="btn-sound" class="icon-btn sound-btn" type="button" data-muted="false" aria-label="开关声音" aria-pressed="false">
+          <span class="sound-glyph" aria-hidden="true">♪</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="暂停游戏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.4" height="14" rx="1" fill="currentColor"/><rect x="13.6" y="5" width="3.4" height="14" rx="1" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <aside class="minimap-wrap" aria-hidden="true">
+      <div class="minimap-ring">
+        <canvas id="minimap" width="352" height="352"></canvas>
+        <span class="minimap-n">N</span>
+      </div>
+      <div class="minimap-legend">
+        <span><i class="lg lg--me"></i>你</span>
+        <span><i class="lg lg--prey"></i>猎物</span>
+        <span><i class="lg lg--pred"></i>威胁</span>
+        <span class="legend-plant"><i class="lg lg--plant"></i>植物</span>
+      </div>
+    </aside>
+
+    <button id="prompt" class="prompt hidden" type="button">
+      <kbd>E</kbd>
+      <span id="prompt-label">饮水</span>
+      <span id="prompt-gain">+40 水分</span>
+      <span id="prompt-hint"></span>
+    </button>
+
+    <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+    <div class="hud-bottom">
+      <div class="hud-help" aria-hidden="true">
+        <span><kbd>WASD</kbd> 移动</span>
+        <span><kbd>鼠标</kbd> 瞄准</span>
+        <span><kbd>空格</kbd> 攻击</span>
+        <span><kbd>Shift</kbd> 冲刺</span>
+        <span><kbd>E</kbd> 互动</span>
+      </div>
+
+      <div class="hud-card">
+        <div class="hud-card__id">
+          <span class="hud-card__cap">VITALS</span>
+          <strong id="hud-species-small">霸王龙</strong>
+          <span id="hud-diet-small">肉食 · 成年</span>
+        </div>
+        <div class="vitals">
+          <div class="vital vital--health" id="vital-health">
+            <div class="vital__head">
+              <span class="vital__name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.3-4.5-9.1-8.4C1.1 8.6 3.1 5.1 6.7 5.1c2 0 3.9 1.1 5.3 2.9 1.4-1.8 3.3-2.9 5.3-2.9 3.6 0 5.6 3.5 3.8 7.1-1.8 3.9-9.1 8.4-9.1 8.4Z" fill="currentColor"/></svg>
+                生命
+              </span>
+              <b id="val-health">100</b>
+            </div>
+            <div class="vital__track"><i id="bar-health"></i></div>
+          </div>
+          <div class="vital vital--hunger" id="vital-hunger">
+            <div class="vital__head">
+              <span class="vital__name">
+                <svg class="diet-icon diet-meat" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.3 3.4a5.7 5.7 0 0 0-5.9 7.6L3.6 16.8a3 3 0 1 0 4.2 4.2l5.8-5.8a5.7 5.7 0 1 0 1.7-11.8Zm0 2.2a3.5 3.5 0 1 1-2.5 6 3.5 3.5 0 0 1 2.5-6Z" fill="currentColor"/></svg>
+                <svg class="diet-icon diet-leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5C11.7 3.7 5 8 5 15.3c0 1.5.4 2.9 1.1 4.1 1.1-4 4.2-7.2 8.7-9-3.9 2.6-6.4 5.4-7.4 9.8 1.2.5 2.5.8 3.7.8 6.8 0 9.5-7.4 9.4-17.5Z" fill="currentColor"/></svg>
+                饱食
+              </span>
+              <b id="val-hunger">100</b>
+            </div>
+            <div class="vital__track"><i id="bar-hunger"></i></div>
+          </div>
+          <div class="vital vital--thirst" id="vital-thirst">
+            <div class="vital__head">
+              <span class="vital__name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8S5 10.3 5 14.9a7 7 0 0 0 14 0C19 10.3 12 2.8 12 2.8Zm0 16.2a4.2 4.2 0 0 1-4.2-4.2c0-.4.1-.8.2-1.2.5 1.8 2 3.2 4 3.3.6.1 1.2 0 1.8-.2 -.4 1.3-1.6 2.2-1.8 2.3Z" fill="currentColor"/></svg>
+                水分
+              </span>
+              <b id="val-thirst">100</b>
+            </div>
+            <div class="vital__track"><i id="bar-thirst"></i></div>
+          </div>
+          <div class="vital vital--stamina" id="vital-stamina">
+            <div class="vital__head">
+              <span class="vital__name">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.1 2 4 14h7l-1.1 8L19 10h-7l1.1-8Z" fill="currentColor"/></svg>
+                体力
+              </span>
+              <b id="val-stamina">100</b>
+            </div>
+            <div class="vital__track"><i id="bar-stamina"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── MENU ───────────── -->
+  <section id="menu" class="screen menu" aria-label="Dino Valley 主菜单">
+    <header class="menu-head">
+      <div class="menu-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36"><path d="M3 27 11 13l6 8 4-6 12 12H3Z" fill="currentColor"/><circle cx="26" cy="9" r="3" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text"><b>FIELD NOTES</b><i>ISSUE 003 / LATE CRETACEOUS</i></span>
+      </div>
+      <div class="menu-head__right">
+        <span class="coords">N 34°07′ · E 108°56′</span>
+        <button id="menu-sound" class="ghost-btn sound-btn" type="button" data-muted="false" aria-pressed="false" aria-label="开关声音">
+          <span class="sound-glyph" aria-hidden="true">♪</span><span class="sound-label">声音 开</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="menu-body">
+      <div class="menu-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span>史前生存 · 3D 浏览器小游戏</p>
+        <h1 class="title" aria-label="Dino Valley">
+          <span class="title__top">DINO</span>
+          <span class="title__bottom">VALLEY</span>
+        </h1>
+        <div class="title-cn"><span>恐龙山谷</span><i>THE LOST VALLEY</i></div>
+        <p class="lead">六千万年前的山谷，一场关于饥饿、饮水与守护的<strong>三日生存</strong>。选择你的恐龙，带好两只幼崽。天黑之前，活下去。</p>
+
+        <div class="species" role="radiogroup" aria-label="选择恐龙">
+          <button class="species-card is-active" data-species="trex" role="radio" aria-checked="true" type="button">
+            <span class="species-card__no">01</span>
+            <span class="species-card__top"><strong class="species-card__name">霸王龙</strong><em class="species-tag">肉食</em></span>
+            <span class="species-card__en">TYRANNOSAURUS REX</span>
+            <span class="species-card__desc">山谷的顶级猎手。靠追逐与猎杀填饱肚子。</span>
+            <span class="species-stats">
+              <span class="sp-stat"><i>力量</i><span class="sp-track"><b style="--v:.96"></b></span></span>
+              <span class="sp-stat"><i>速度</i><span class="sp-track"><b style="--v:.78"></b></span></span>
+              <span class="sp-stat"><i>防御</i><span class="sp-track"><b style="--v:.62"></b></span></span>
+            </span>
+          </button>
+          <button class="species-card" data-species="trike" role="radio" aria-checked="false" type="button">
+            <span class="species-card__no">02</span>
+            <span class="species-card__top"><strong class="species-card__name">三角龙</strong><em class="species-tag species-tag--green">植食</em></span>
+            <span class="species-card__en">TRICERATOPS HORRIDUS</span>
+            <span class="species-card__desc">温顺的植食者。低头吃叶，抬头用三只角守护幼崽。</span>
+            <span class="species-stats">
+              <span class="sp-stat"><i>力量</i><span class="sp-track"><b style="--v:.78"></b></span></span>
+              <span class="sp-stat"><i>速度</i><span class="sp-track"><b style="--v:.64"></b></span></span>
+              <span class="sp-stat"><i>防御</i><span class="sp-track"><b style="--v:.96"></b></span></span>
+            </span>
+          </button>
+        </div>
+
+        <div class="menu-cta">
+          <button id="start-btn" class="start-btn" type="button">
+            <span class="start-btn__main">进入山谷 <i aria-hidden="true">→</i></span>
+            <span class="start-btn__sub">开始三日生存</span>
+          </button>
+          <div class="best">
+            <span class="best__cap">BEST RUN</span>
+            <strong id="best-run">尚无记录</strong>
+          </div>
+        </div>
+
+        <p class="controls-line">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+          <span>鼠标 瞄准</span>
+          <span><kbd>空格</kbd> 攻击</span>
+          <span><kbd>Shift</kbd> 冲刺</span>
+          <span><kbd>E</kbd> 进食 / 饮水</span>
+        </p>
+      </div>
+    </div>
+
+    <footer class="menu-foot">
+      <span>© 66 MYA · VALLEY ARCHIVE</span>
+      <span class="menu-foot__mid">— 三次日出，或成为山谷的一部分 —</span>
+      <span>WEBGL / NO INSTALL</span>
+    </footer>
+  </section>
+
+  <!-- ───────────── PAUSE ───────────── -->
+  <section id="pause" class="screen overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="dialog dialog--pause">
+      <span class="dialog-cap">PAUSED <i>/</i> 暂停</span>
+      <h2 id="pause-title">山谷暂时安静了</h2>
+      <p>深呼吸。你的恐龙、幼崽和这片山谷都在等你回来。</p>
+      <div class="keys-grid">
+        <div><kbd>W A S D</kbd><span>移动</span></div>
+        <div><kbd>鼠标</kbd><span>瞄准</span></div>
+        <div><kbd>空格</kbd><span>撕咬 / 冲撞</span></div>
+        <div><kbd>Shift</kbd><span>冲刺（消耗体力）</span></div>
+        <div><kbd>E</kbd><span>进食 / 饮水</span></div>
+        <div><kbd>Esc</kbd><span>暂停 / 继续</span></div>
+      </div>
+      <div class="dialog-actions">
+        <button id="pause-resume" class="btn btn--primary" type="button">继续生存 <i>→</i></button>
+        <button id="pause-restart" class="btn" type="button">重新开始</button>
+        <button id="pause-menu" class="btn btn--quiet" type="button">更换恐龙</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── RESULT ───────────── -->
+  <section id="result" class="screen overlay overlay--result hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="dialog dialog--result">
+      <div class="result-top">
+        <span class="dialog-cap" id="result-kicker">SURVIVAL COMPLETE</span>
+        <span class="newbest hidden" id="result-newbest">NEW BEST</span>
+      </div>
+      <h2 id="result-title">你守住了这片山谷</h2>
+      <p class="result-reason" id="result-reason">三天的风霜过去，晨光再次照亮了山谷。</p>
+      <div class="result-species" id="result-species">霸王龙 / TYRANNOSAURUS REX</div>
+      <div class="result-stats">
+        <div><span class="rs-label">存活</span><b id="res-time">00:00</b><i>TIME</i></div>
+        <div><span class="rs-label">撑到</span><b id="res-day">1</b><i>DAYS</i></div>
+        <div><span class="rs-label">击退掠食者</span><b id="res-kills">0</b><i>KILLS</i></div>
+        <div><span class="rs-label">存活幼崽</span><b id="res-family">2 / 2</b><i>CUBS</i></div>
+      </div>
+      <div class="result-extra">
+        <span>进食 <b id="res-meals">0</b> 次</span>
+        <span>行走 <b id="res-distance">0</b> 米</span>
+        <span id="result-best">最佳记录 · —</span>
+      </div>
+      <div class="dialog-actions">
+        <button id="result-again" class="btn btn--primary" type="button">再活一次 <i>→</i></button>
+        <button id="result-menu" class="btn" type="button">返回山谷入口</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── LOADING ───────────── -->
+  <div id="loading" class="loading" aria-hidden="true">
+    <div class="loading__mark">DINO VALLEY</div>
+    <div class="loading__sub">正在唤醒白垩纪…</div>
+    <div class="loading__bar"><i></i></div>
+  </div>
+
+  <!-- ───────────── TOUCH CONTROLS ───────────── -->
+  <div id="touch" aria-hidden="true">
+    <div id="joystick" class="joystick"><div id="joy-stick"></div><span class="joystick__label">MOVE</span></div>
+    <div class="touch-actions">
+      <button id="btn-interact" class="touch-btn touch-btn--small" type="button">互动</button>
+      <button id="btn-sprint" class="touch-btn touch-btn--small" type="button">冲刺</button>
+      <button id="btn-attack" class="touch-btn touch-btn--big" type="button">攻击</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
